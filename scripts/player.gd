@@ -4,6 +4,7 @@ const SPEED := 270.0
 const RADIUS := 18.0
 
 var aim_direction := Vector2.RIGHT
+var body_color := Color(0.25, 0.82, 0.92, 1.0)
 
 
 func _ready() -> void:
@@ -42,8 +43,8 @@ func _draw() -> void:
 	# A small shadow and a bright body keep the player readable on the arena.
 	draw_circle(Vector2(0, 5), RADIUS + 4, Color(0.0, 0.0, 0.0, 0.25))
 	draw_circle(Vector2.ZERO, RADIUS + 3, Color(0.12, 0.16, 0.24, 1.0))
-	draw_circle(Vector2.ZERO, RADIUS, Color(0.25, 0.82, 0.92, 1.0))
-	draw_circle(Vector2(-5, -6), 5, Color(0.65, 0.98, 1.0, 1.0))
+	draw_circle(Vector2.ZERO, RADIUS, body_color)
+	draw_circle(Vector2(-5, -6), 5, body_color.lightened(0.35))
 
 	# The line and dot show exactly where the next throw will go.
 	var tip := aim_direction * (RADIUS + 15)

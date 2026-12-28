@@ -1,0 +1,11 @@
+.git/
+.godot/
+build/
+android/
+tests/
+aws/
+README.md
+AGENTS.md
+Dockerfile
+docker-compose.yml
+.dockerignore
