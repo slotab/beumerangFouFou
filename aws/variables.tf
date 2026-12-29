@@ -44,3 +44,25 @@ variable "ssh_cidr" {
   type        = string
   default     = ""
 }
+
+variable "waf_rate_limit" {
+  description = "Maximum observed requests per forwarded client IP and evaluation window"
+  type        = number
+  default     = 1000
+
+  validation {
+    condition     = var.waf_rate_limit >= 10
+    error_message = "The WAF rate limit must be at least 10 requests."
+  }
+}
+
+variable "waf_evaluation_window_sec" {
+  description = "WAF rate-based evaluation window in seconds"
+  type        = number
+  default     = 300
+
+  validation {
+    condition     = contains([60, 120, 300, 600], var.waf_evaluation_window_sec)
+    error_message = "The WAF evaluation window must be 60, 120, 300, or 600 seconds."
+  }
+}

@@ -13,6 +13,12 @@ provider "aws" {
   region = var.aws_region
 }
 
+# CloudFront and CloudFront-scoped WAF are global services controlled from us-east-1.
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+}
+
 data "aws_ami" "ubuntu" {
   most_recent = true
   owners      = ["099720109477"]
@@ -37,11 +43,21 @@ resource "aws_security_group" "game" {
   description = "Godot WebSocket game server"
 
   ingress {
-    description = "Godot WebSocket"
+    description = "Godot WebSocket direct access for testing"
     from_port   = 9080
     to_port     = 9080
     protocol    = "tcp"
     cidr_blocks = [var.allowed_cidr]
+  }
+
+  ingress {
+    description = "CloudFront origin-facing HTTP for the WebSocket proxy"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    prefix_list_ids = [
+      data.aws_ec2_managed_prefix_list.cloudfront_origin_facing.id
+    ]
   }
 
   dynamic "ingress" {
@@ -81,8 +97,13 @@ resource "aws_instance" "game" {
   })
 
   metadata_options {
-    http_endpoint = "enabled"
-    http_tokens   = "required"
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
+
+  credit_specification {
+    cpu_credits = "standard"
   }
 
   root_block_device {
