@@ -46,7 +46,7 @@ variable "ssh_cidr" {
 }
 
 variable "waf_rate_limit" {
-  description = "Maximum observed requests per forwarded client IP and evaluation window"
+  description = "Maximum observed requests per client IP and evaluation window"
   type        = number
   default     = 1000
 

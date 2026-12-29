@@ -62,8 +62,9 @@ resource "aws_cloudfront_distribution" "game_websocket" {
   }
 
   viewer_certificate {
+    # The default CloudFront certificate uses its automatic TLSv1 policy.
+    # A custom domain + ACM is required to enforce a TLS 1.2+ security policy.
     cloudfront_default_certificate = true
-    minimum_protocol_version       = "TLSv1.2_2021"
   }
 
   tags = {

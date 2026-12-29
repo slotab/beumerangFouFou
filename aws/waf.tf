@@ -19,14 +19,10 @@ resource "aws_wafv2_web_acl" "game" {
 
     statement {
       rate_based_statement {
-        limit                 = var.waf_rate_limit
-        aggregate_key_type    = "FORWARDED_IP"
+        limit = var.waf_rate_limit
+        # CloudFront WAF logs expose the viewer IP and no X-Forwarded-For header.
+        aggregate_key_type    = "IP"
         evaluation_window_sec = var.waf_evaluation_window_sec
-
-        forwarded_ip_config {
-          header_name       = "X-Forwarded-For"
-          fallback_behavior = "NO_MATCH"
-        }
       }
     }
 

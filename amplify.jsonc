@@ -1,0 +1,6 @@
+{
+  "name": "beumerang-foufou",
+  "deploy": {
+    "output_directory": "build/web"
+  }
+}

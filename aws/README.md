@@ -2,7 +2,8 @@
 
 Cette configuration crée une instance **EC2 Ubuntu 22.04** avec :
 
-- un security group autorisant le port WebSocket `9080` ;
+- un security group autorisant le port WebSocket direct `9080` pour les tests et le port `80` uniquement depuis les plages CloudFront ;
+- un sidecar Nginx qui transmet les connexions WebSocket au serveur Godot ;
 - SSH désactivé par défaut ;
 - Docker et Docker Compose installés au premier boot ;
 - le clone du dépôt Git du projet dans `/opt/beumerang-foufou` ;
@@ -89,3 +90,39 @@ docker compose up
 ```
 
 Le serveur écoute alors sur `ws://127.0.0.1:9080`.
+
+## Client Web, WSS et Amplify
+
+Le preset `Web` exporte le client dans `build/web` avec la prise en charge Web sans threads. Pour le reconstruire :
+
+```sh
+mkdir -p build/web
+godot --headless --path . --export-release Web build/web/index.html
+# Remplace `godot` par le chemin de ton exécutable Godot 4.8 si besoin.
+```
+
+Le fichier `amplify.jsonc` référence l’application `beumerang-foufou` et ce dossier. Le déploiement Amplify utilise `--prebuilt`, car l’export Godot est déjà construit localement :
+
+```sh
+aws amplifygen3 deploy --prebuilt build/web --env preview
+```
+
+La commande affiche l’URL `Visit:` à copier dans le navigateur. Dans **Rejoindre en ligne**, saisis ensuite l’URL `secure_websocket_url` affichée par Terraform, par exemple :
+
+```text
+wss://d2km9l87qgxqu2.cloudfront.net
+```
+
+Ne lance `deploy -e production` qu’après une confirmation explicite de l’utilisateur. Les URL et le moniteur de deployment doivent toujours être lus dans la sortie de la CLI.
+
+## Architecture WSS et logs
+
+- CloudFront fournit le endpoint `wss://` avec son certificat de domaine par défaut.
+- Nginx écoute sur le port `80` de EC2 et transmet au conteneur Godot sur `9080`.
+- Le security group n’accepte le port `80` que depuis le prefix list géré `com.amazonaws.global.cloudfront.origin-facing`.
+- WAF est associé à CloudFront en mode **Count** pour observer sans bloquer les joueurs. Ses logs vont dans `aws-waf-logs-beumerang-foufou` dans CloudWatch Logs (`us-east-1`), avec `authorization` et `cookie` masqués.
+- Les logs d’accès CloudFront v2 vont dans le bucket S3 chiffré créé par Terraform, avec une politique limitée au compte et à la delivery source.
+
+Pour le prototype avec le domaine CloudFront fourni, le trajet viewer → CloudFront est chiffré, mais le trajet CloudFront → EC2 reste en HTTP et CloudFront applique sa politique TLS automatique. Pour une production avec chiffrement de bout en bout et politique TLS 1.2+ imposée, utilise un domaine personnalisé avec un certificat ACM dans `us-east-1` et configure aussi TLS sur l’origine.
+
+Les ressources de logs peuvent entraîner des coûts. Après les tests, vérifie si tu veux conserver l’instance EC2 et les autres ressources ou les nettoyer.
